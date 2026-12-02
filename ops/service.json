@@ -25,7 +25,11 @@
         ],
         "build": [
             {
-                "run": "npm run build",
+                "run": "VITE_APP_NAME=Enkät npm run build",
+                "working_directory": "."
+            },
+            {
+                "run": "npm run types",
                 "working_directory": "."
             }
         ]
@@ -40,7 +44,7 @@
         "probe": {
             "type": "http",
             "method": "GET",
-            "path": "/enkat",
+            "path": "/enkat/",
             "expected_status": [
                 200
             ],
@@ -52,7 +56,7 @@
     },
     "release": {
         "source_path": ".",
-        "deploy_flow": "scripts/deploy_release.sh",
+        "deploy_flow": "registry:laravel",
         "mutable_paths": [
             ".env",
             "storage/**",
@@ -69,6 +73,40 @@
             "database/*.sqlite*"
         ],
         "backup_required": true,
-        "rollback_required": true
+        "rollback_required": true,
+        "webroot": "public_html/enkat",
+        "php_binary": "/usr/local/bin/php",
+        "keep_releases": 5,
+        "keep_db_backups": 10,
+        "migrate": true,
+        "cache": [
+            "config:cache",
+            "view:cache"
+        ],
+        "public_index": "deploy/public-index.php",
+        "env_requirements": [
+            "APP_NAME=Enkät",
+            "APP_ENV=production",
+            "APP_DEBUG=false",
+            "APP_URL={url}",
+            "APP_KEY",
+            "APP_LOCALE=sv",
+            "APP_FALLBACK_LOCALE=sv",
+            "SESSION_DRIVER=database",
+            "SESSION_ENCRYPT=true",
+            "SESSION_SECURE_COOKIE=true",
+            "SESSION_COOKIE=enkat_session",
+            "SESSION_PATH=/enkat/",
+            "BOMA_AUTH_REDIRECT_URI={url}/auth/boma/callback",
+            "BOMA_AUTH_EVENTS_ENABLED",
+            "BOMA_AUTH_EVENT_RECEIPT_RETENTION_DAYS=90"
+        ],
+        "crontab_lines": [
+            "* * * * * {php} -d memory_limit=256M {current}/artisan schedule:run --no-ansi >> {shared}/storage/logs/cron.log 2>&1 # enkat-scheduler"
+        ],
+        "hooks": {
+            "before_backup": "deploy/before-backup.sh",
+            "after_activate": "deploy/after-activate.sh"
+        }
     }
 }
