@@ -1,6 +1,6 @@
 <?php
 
-use App\Services\BomaIdentityClient;
+use Boma\Laravel\Identity\IdentityClient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -58,12 +58,14 @@ function something()
 
 function fakeIdentityLogin(object $test, array $claims): void
 {
-    $mock = Mockery::mock(BomaIdentityClient::class);
+    $mock = Mockery::mock(IdentityClient::class);
     $mock->shouldReceive('exchangeCode')->andReturn(['id_token' => 'stub']);
     $mock->shouldReceive('verifyIdToken')->andReturn((object) $claims);
-    app()->instance(BomaIdentityClient::class, $mock);
+    app()->instance(IdentityClient::class, $mock);
 
     $test->withSession([
-        'boma_identity' => ['state' => 'state-ok', 'verifier' => 'v', 'nonce' => 'n'],
+        'boma_identity_transactions' => [
+            'state-ok' => ['state' => 'state-ok', 'verifier' => 'v', 'nonce' => 'n', 'created_at' => time()],
+        ],
     ]);
 }

@@ -8,9 +8,17 @@
         "framework"
     ],
     "license": "MIT",
+    "repositories": [
+        {
+            "name": "boma-laravel",
+            "type": "git",
+            "url": "https://github.com/bomander/boma-laravel.git"
+        }
+    ],
     "require": {
         "php": "^8.3",
         "bacon/bacon-qr-code": "^3.1",
+        "bomander/boma-laravel": "^0.1",
         "firebase/php-jwt": "^7.0",
         "inertiajs/inertia-laravel": "^2.0",
         "laravel/fortify": "^1.30",

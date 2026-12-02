@@ -2,7 +2,6 @@
 
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\IdentityEventController;
 use App\Http\Middleware\EnsureIdentitySessionCurrent;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -70,7 +69,9 @@ Route::get('projector/{code}', function (string $code, JoinLink $link) {
 require __DIR__.'/auth.php';
 
 require __DIR__.'/settings.php';
-Route::post('/internal/auth/events', IdentityEventController::class)
+// Identitetshändelser från auth.boma.nu (bomander/boma-laravel), utan session,
+// kakor och CSRF. Enkätens följd står i App\Identity\EnkatIdentityEventHandler.
+Route::bomaIdentityEvents()
     ->withoutMiddleware([
         EncryptCookies::class,
         AddQueuedCookiesToResponse::class,
@@ -81,6 +82,4 @@ Route::post('/internal/auth/events', IdentityEventController::class)
         HandleAppearance::class,
         SetLocale::class,
         HandleInertiaRequests::class,
-    ])
-    ->middleware('throttle:30,1')
-    ->name('internal.auth.events');
+    ]);

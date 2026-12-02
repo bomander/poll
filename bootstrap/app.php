@@ -1,11 +1,11 @@
 <?php
 
-use App\Http\Middleware\AddSecurityHeaders;
-use App\Http\Middleware\AttachReleaseHeader;
 use App\Http\Middleware\EnsureIdentitySessionCurrent;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SetLocale;
+use Boma\Laravel\Http\Middleware\ReleaseHeader;
+use Boma\Laravel\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -20,9 +20,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Säkerhetshuvuden och X-Boma-Release från bomander/boma-laravel, se config/boma.php.
         $middleware->web(append: [
-            AddSecurityHeaders::class,
-            AttachReleaseHeader::class,
+            SecurityHeaders::class,
+            ReleaseHeader::class,
             EnsureIdentitySessionCurrent::class,
         ]);
 

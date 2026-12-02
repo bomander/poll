@@ -74,6 +74,37 @@ it('adds baseline browser security headers', function () {
         ->assertHeaderMissing('Strict-Transport-Security');
 });
 
+it('keeps the content security policy from before the shared package', function () {
+    expect($this->get(route('home'))->headers->get('Content-Security-Policy'))->toBe(implode('; ', [
+        "default-src 'self'",
+        "base-uri 'self'",
+        "object-src 'none'",
+        "frame-ancestors 'self'",
+        "form-action 'self' https://auth.boma.nu",
+        "script-src 'self' 'unsafe-inline' https://auth.boma.nu",
+        "style-src 'self' 'unsafe-inline'",
+        "font-src 'self' data:",
+        "img-src 'self' data: blob: https:",
+        "connect-src 'self'",
+        "media-src 'self' blob: https:",
+        "worker-src 'self' blob:",
+        "frame-src 'self' https://auth.boma.nu",
+        "manifest-src 'self'",
+    ]));
+});
+
+it('reports the release from .release-meta', function () {
+    $meta = tempnam(sys_get_temp_dir(), 'enkat-release-meta');
+    file_put_contents($meta, "schema_version=1\nservice=enkat\nrelease=20261202093000\ncommit=abc\n");
+    config(['boma.release.metadata_path' => $meta]);
+
+    try {
+        $this->get(route('home'))->assertHeader('X-Boma-Release', '20261202093000');
+    } finally {
+        @unlink($meta);
+    }
+});
+
 it('adds hsts only over https', function () {
     $this->get(str_replace('http://', 'https://', route('home')))
         ->assertHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');

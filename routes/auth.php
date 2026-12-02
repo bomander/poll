@@ -1,19 +1,16 @@
 <?php
 
-use App\Http\Controllers\Auth\BomaIdentityController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
+// Lärarinloggning med boma.nu-kontot (bomander/boma-laravel): GET /auth/boma
+// och /auth/boma/callback. Vem som släpps in avgör App\Identity\EnkatUserResolver.
+Route::bomaIdentity();
+
 Route::middleware('guest')->group(function () {
-    Route::get('auth/boma', [BomaIdentityController::class, 'redirect'])
-        ->name('auth.boma');
-
-    Route::get('auth/boma/callback', [BomaIdentityController::class, 'callback'])
-        ->name('auth.boma.callback');
-
     Route::get('login', function () {
-        return redirect()->route('auth.boma');
+        return redirect()->route('boma.identity.redirect');
     })->name('login');
 
     Route::post('login', function () {

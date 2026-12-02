@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\Poll;
 use App\Models\PollSession;
 use App\Models\User;
-use App\Services\BomaIdentityClient;
+use Boma\Laravel\Identity\IdentityClient;
 use Firebase\JWT\JWT;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -23,10 +23,10 @@ class IdentityEventTest extends TestCase
         parent::setUp();
 
         config([
-            'services.boma_identity.issuer' => 'https://auth.example.test',
-            'services.boma_identity.client_id' => 'receiver-client',
-            'services.boma_identity.events.enabled' => false,
-            'services.boma_identity.events.subject_hash_key' => 'receipt-test-key',
+            'boma.identity.issuer' => 'https://auth.example.test',
+            'boma.identity.client_id' => 'receiver-client',
+            'boma.identity_events.enabled' => false,
+            'boma.identity_events.subject_hash_key' => 'receipt-test-key',
         ]);
     }
 
@@ -181,12 +181,56 @@ class IdentityEventTest extends TestCase
         $this->assertNotNull($session->fresh()->ended_at);
     }
 
+    public function test_application_revocation_and_deletion_close_poll_sessions_but_session_revocation_does_not(): void
+    {
+        $this->enableEvents();
+        $user = User::factory()->create(['auth_subject' => (string) Str::uuid()]);
+        $poll = Poll::query()->create(['user_id' => $user->getKey(), 'title' => 'Test']);
+        $session = PollSession::query()->create([
+            'poll_id' => $poll->getKey(),
+            'code' => 'KEEP2345',
+            'status' => 'active',
+            'locked' => false,
+        ]);
+
+        $this->eventRequest($this->eventToken([
+            'sub' => $user->auth_subject,
+            'event' => 'subject.sessions_revoked',
+        ]))->assertOk();
+        $this->assertSame('active', $session->fresh()->status);
+
+        $revokedAt = now()->startOfSecond();
+        $this->eventRequest($this->eventToken([
+            'sub' => $user->auth_subject,
+            'event' => 'subject.application_revoked',
+            'occurred_at' => $revokedAt->toRfc3339String(),
+        ]))->assertOk();
+        $this->assertSame('closed', $session->fresh()->status);
+        $this->assertTrue($session->fresh()->locked);
+
+        $session->refresh()->forceFill(['status' => 'active', 'locked' => false])->save();
+        $this->eventRequest($this->eventToken([
+            'sub' => $user->auth_subject,
+            'event' => 'subject.application_revoked',
+            'occurred_at' => $revokedAt->copy()->subMinute()->toRfc3339String(),
+        ]))->assertOk();
+        $this->assertSame('active', $session->fresh()->status);
+
+        $this->eventRequest($this->eventToken([
+            'sub' => $user->auth_subject,
+            'event' => 'subject.deleted',
+            'occurred_at' => $revokedAt->copy()->subDay()->toRfc3339String(),
+        ]))->assertOk();
+        $this->assertSame('closed', $session->fresh()->status);
+    }
+
     private function enableEvents(): void
     {
-        config(['services.boma_identity.events.enabled' => true]);
+        config(['boma.identity_events.enabled' => true]);
         [, $jwks] = $this->keyMaterial();
-        $this->mock(BomaIdentityClient::class, function (MockInterface $mock) use ($jwks): void {
+        $this->mock(IdentityClient::class, function (MockInterface $mock) use ($jwks): void {
             $mock->shouldReceive('jwks')->zeroOrMoreTimes()->andReturn($jwks);
+            $mock->shouldReceive('issuer')->zeroOrMoreTimes()->andReturn('https://auth.example.test');
         });
     }
 

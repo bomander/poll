@@ -1,18 +1,18 @@
 <?php
 
 use App\Models\User;
-use App\Services\BomaIdentityClient;
+use Boma\Laravel\Identity\IdentityClient;
 
 beforeEach(function () {
     config([
-        'services.boma_identity.enabled' => true,
-        'services.boma_identity.client_id' => 'test-client-id',
-        'services.boma_identity.redirect' => 'https://example.test/auth/boma/callback',
+        'boma.identity.enabled' => true,
+        'boma.identity.client_id' => 'test-client-id',
+        'boma.identity.redirect' => 'https://example.test/auth/boma/callback',
     ]);
 });
 
 test('login redirects to boma identity', function () {
-    $this->get('/login')->assertRedirect(route('auth.boma'));
+    $this->get('/login')->assertRedirect(route('boma.identity.redirect'));
 });
 
 test('local username/password login is disabled', function () {
@@ -32,24 +32,24 @@ test('logout works for authenticated users', function () {
 });
 
 test('identity routes 404 when sso is disabled', function () {
-    config(['services.boma_identity.enabled' => false]);
+    config(['boma.identity.enabled' => false]);
 
-    $this->get(route('auth.boma'))->assertNotFound();
-    $this->get(route('auth.boma.callback'))->assertNotFound();
+    $this->get(route('boma.identity.redirect'))->assertNotFound();
+    $this->get(route('boma.identity.callback'))->assertNotFound();
 });
 
 test('callback without a login transaction redirects safely home', function () {
-    $this->get(route('auth.boma.callback'))->assertRedirect(route('home'));
+    $this->get(route('boma.identity.callback'))->assertRedirect(route('home'));
 });
 
 test('parallel login attempts keep separate transactions', function () {
-    $identity = Mockery::mock(BomaIdentityClient::class);
-    $identity->shouldReceive('authorizationEndpoint')->twice()
-        ->andReturn('https://auth.test/oauth/authorize');
-    app()->instance(BomaIdentityClient::class, $identity);
+    $identity = Mockery::mock(IdentityClient::class);
+    $identity->shouldReceive('authorizationUrl')->twice()
+        ->andReturnUsing(fn (string $state) => 'https://auth.test/oauth/authorize?'.http_build_query(['state' => $state]));
+    app()->instance(IdentityClient::class, $identity);
 
-    $first = $this->get(route('auth.boma'));
-    $second = $this->get(route('auth.boma'));
+    $first = $this->get(route('boma.identity.redirect'));
+    $second = $this->get(route('boma.identity.redirect'));
     parse_str((string) parse_url($first->headers->get('Location'), PHP_URL_QUERY), $firstQuery);
     parse_str((string) parse_url($second->headers->get('Location'), PHP_URL_QUERY), $secondQuery);
 
@@ -68,11 +68,34 @@ test('callback signs in a new teacher linked by sub', function () {
         'name' => 'Lärare',
     ]);
 
-    $this->get(route('auth.boma.callback', ['state' => 'state-ok', 'code' => 'x']))
+    $this->get(route('boma.identity.callback', ['state' => 'state-ok', 'code' => 'x']))
         ->assertRedirect(route('dashboard'));
 
     $this->assertAuthenticated();
-    expect(User::query()->sole()->auth_subject)->toBe('sub-teacher');
+    $user = User::query()->sole();
+    expect($user->auth_subject)->toBe('sub-teacher')
+        ->and($user->remember_token)->not->toBeNull();
+});
+
+test('login binds the session to the identity version', function () {
+    User::factory()->create([
+        'auth_subject' => 'sub-versioned',
+        'email' => 'versioned@example.test',
+        'identity_session_version' => 3,
+    ]);
+
+    fakeIdentityLogin($this, [
+        'sub' => 'sub-versioned',
+        'email' => 'versioned@example.test',
+        'email_verified' => true,
+        'name' => 'Versionerad',
+    ]);
+
+    $this->get(route('boma.identity.callback', ['state' => 'state-ok', 'code' => 'x']))
+        ->assertRedirect(route('dashboard'));
+
+    $this->assertAuthenticated();
+    expect(session('boma_identity_session_version'))->toBe(3);
 });
 
 test('existing basen-era account links by verified email once', function () {
@@ -88,7 +111,7 @@ test('existing basen-era account links by verified email once', function () {
         'name' => 'Legacy',
     ]);
 
-    $this->get(route('auth.boma.callback', ['state' => 'state-ok', 'code' => 'x']))
+    $this->get(route('boma.identity.callback', ['state' => 'state-ok', 'code' => 'x']))
         ->assertRedirect(route('dashboard'));
 
     expect($existing->refresh()->auth_subject)->toBe('sub-legacy')
@@ -109,7 +132,7 @@ test('banned users are rejected after identity verification', function () {
         'name' => 'Avstängd',
     ]);
 
-    $this->get(route('auth.boma.callback', ['state' => 'state-ok', 'code' => 'x']))
+    $this->get(route('boma.identity.callback', ['state' => 'state-ok', 'code' => 'x']))
         ->assertRedirect(route('home'));
 
     $this->assertGuest();
@@ -123,7 +146,7 @@ test('callback rejects an unverified email without creating a user', function ()
         'name' => 'Overifierad',
     ]);
 
-    $this->get(route('auth.boma.callback', ['state' => 'state-ok', 'code' => 'x']))
+    $this->get(route('boma.identity.callback', ['state' => 'state-ok', 'code' => 'x']))
         ->assertRedirect(route('home'));
 
     $this->assertGuest();
@@ -146,7 +169,7 @@ test('blocked identity data is not changed during a rejected login', function ()
         'name' => 'Nytt namn',
     ]);
 
-    $this->get(route('auth.boma.callback', ['state' => 'state-ok', 'code' => 'x']))
+    $this->get(route('boma.identity.callback', ['state' => 'state-ok', 'code' => 'x']))
         ->assertRedirect(route('home'));
 
     $this->assertGuest();
