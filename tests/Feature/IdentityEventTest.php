@@ -127,6 +127,23 @@ class IdentityEventTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_a_banned_teacher_is_logged_out_with_or_without_a_boma_account(): void
+    {
+        Route::middleware('web')->get('/_identity-session-test', fn () => 'ok');
+
+        foreach ([null, (string) Str::uuid()] as $subject) {
+            $user = User::factory()->create(['auth_subject' => $subject, 'identity_session_version' => 0]);
+            $this->actingAs($user)->get('/_identity-session-test')->assertOk();
+
+            $user->forceFill(['is_banned' => true])->save();
+            $this->actingAs($user)->get('/_identity-session-test')->assertRedirect(route('login'));
+            $this->assertGuest();
+
+            $this->actingAs($user)->getJson('/_identity-session-test')->assertUnauthorized();
+            $this->assertGuest();
+        }
+    }
+
     public function test_older_disable_cannot_override_a_newer_enable_or_close_a_poll(): void
     {
         $this->enableEvents();

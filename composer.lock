@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "63a956196c0326ad23faf3e111d2f0d7",
+    "content-hash": "d307b7cf89962c4f528cffdd928e20b3",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -63,11 +63,11 @@
         },
         {
             "name": "bomander/boma-laravel",
-            "version": "v0.1.0",
+            "version": "v0.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/bomander/boma-laravel.git",
-                "reference": "c43f50585ce4683701d93f0d8976fca1bd43d22e"
+                "reference": "f5a3a1083ddd067015d55a5838752f49af7868c9"
             },
             "require": {
                 "firebase/php-jwt": "^7.0",
@@ -111,7 +111,7 @@
                 "proprietary"
             ],
             "description": "Gemensam Laravel-kod för boma.nu-tjänsterna: inloggning mot auth.boma.nu, identitetshändelser, säkerhetshuvuden och X-Boma-Release.",
-            "time": "2026-10-23T05:50:44+00:00"
+            "time": "2026-12-02T14:41:01+00:00"
         },
         {
             "name": "brick/math",

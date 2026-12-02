@@ -1,9 +1,9 @@
 <?php
 
-use App\Http\Middleware\EnsureIdentitySessionCurrent;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SetLocale;
+use Boma\Laravel\Http\Middleware\EnsureIdentitySessionCurrent;
 use Boma\Laravel\Http\Middleware\ReleaseHeader;
 use Boma\Laravel\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;

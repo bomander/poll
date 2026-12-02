@@ -1,6 +1,7 @@
 <?php
 
 use App\Identity\EnkatIdentityEventHandler;
+use App\Identity\EnkatSessionCheck;
 use App\Identity\EnkatUserResolver;
 
 /*
@@ -25,6 +26,10 @@ return [
         'home' => 'dashboard',
         // Fel skickas till startsidan; route('login') startar en ny inloggning.
         'login_route' => 'home',
+        // Mellanlagret boma.identity-session loggar också ut avstängda lärare.
+        // Den som loggas ut skickas till en ny inloggning, som förut.
+        'session_check' => EnkatSessionCheck::class,
+        'session_ended_route' => 'login',
     ],
 
     'identity_events' => [

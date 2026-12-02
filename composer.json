@@ -18,7 +18,7 @@
     "require": {
         "php": "^8.3",
         "bacon/bacon-qr-code": "^3.1",
-        "bomander/boma-laravel": "^0.1",
+        "bomander/boma-laravel": "^0.2",
         "firebase/php-jwt": "^7.0",
         "inertiajs/inertia-laravel": "^2.0",
         "laravel/fortify": "^1.30",
