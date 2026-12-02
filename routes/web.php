@@ -12,7 +12,6 @@ use App\Services\JoinLink;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
@@ -77,7 +76,6 @@ Route::post('/internal/auth/events', IdentityEventController::class)
         AddQueuedCookiesToResponse::class,
         StartSession::class,
         ShareErrorsFromSession::class,
-        ValidateCsrfToken::class,
         PreventRequestForgery::class,
         EnsureIdentitySessionCurrent::class,
         HandleAppearance::class,
