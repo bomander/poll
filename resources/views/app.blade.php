@@ -39,10 +39,11 @@
             <meta property="og:title" content="{{ $page['props']['seo']['title'] }}">
             <meta property="og:description" content="{{ $page['props']['seo']['description'] }}">
             <meta property="og:url" content="{{ $page['props']['seo']['canonical'] }}">
-            <meta property="og:image" content="https://boma.nu/og/services/enkat.jpg">
+            <meta property="og:image" content="https://boma.nu/og/services/enkat.jpg?v=20261211">
             <meta property="og:image:width" content="1600">
             <meta property="og:image:height" content="1000">
-            <meta property="og:image:alt" content="Stapeldiagram med svaren på en enkätfråga">
+            <meta property="og:image:alt" content="En enkät med kryssrutor och en penna">
+            <meta name="twitter:image" content="https://boma.nu/og/services/enkat.jpg?v=20261211">
             <meta name="twitter:card" content="summary_large_image">
         @endif
 
